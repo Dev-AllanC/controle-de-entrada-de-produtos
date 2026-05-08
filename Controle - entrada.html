@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Controle de entradas no Estoque - Offline</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+    body {
+      background: #eef1f4;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      margin: auto;
+      background: #ffffff;
+      padding: 25px 30px;
+      border-radius: 10px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+    h1 {
+      text-align: center;
+      margin-bottom: 25px;
+      color: #2c3e50;
+    }
+    form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    form input,
+    form select,
+    form textarea,
+    form button {
+      flex: 1 1 180px;
+      padding: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+    form textarea {
+      flex: 1 1 100%;
+      resize: vertical;
+      height: 60px;
+    }
+    form label {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-weight: bold;
+    }
+    form button {
+      background-color: #28a745;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    form button:hover {
+      background-color: #218838;
+    }
+    #search {
+      width: 100%;
+      padding: 10px;
+      margin-bottom: 15px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 15px;
+    }
+    table th,
+    table td {
+      padding: 12px 20px;
+      border: 1px solid #ddd;
+      text-align: center;
+      font-size: 14px;
+    }
+    table th {
+      background-color: #f4f6f8;
+      color: #555;
+      font-weight: 600;
+    }
+    .actions button {
+      margin: 0 3px;
+      padding: 5px 8px;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .actions .edit {
+      background-color: #ffc107;
+      color: #212529;
+    }
+    .actions .delete {
+      background-color: #dc3545;
+      color: white;
+    }
+    .actions .confirm {
+      background-color: #17a2b8;
+      color: white;
+    }
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      font-weight: 600;
+      font-size: 16px;
+      gap: 10px;
+    }
+    #downloadBtn {
+      display: block;
+      margin: 0 auto 25px auto;
+      background: #007bff;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 22px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    #downloadBtn:hover {
+      background: #0056b3;
+    }
+    .footer {
+      text-align: center;
+      margin-top: 40px;
+      padding: 20px 10px;
+      font-size: 14px;
+      color: #555;
+      border-top: 1px solid #ccc;
+      background: #f9f9f9;
+      border-radius: 0 0 10px 10px;
+    }
+    .footer strong {
+      color: #2c3e50;
+    }
+    .alerta {
+      background-color: #fff3cd;
+      color: #856404;
+      font-weight: bold;
+    }
+    .vencido {
+      background-color: #f8d7da;
+      color: #721c24;
+      font-weight: bold;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <h1>Controle de entradas - Bebidas, Alimentação entre Outros</h1>
+    <button id="downloadBtn" title="Baixar cópia para uso offline">Download Offline</button>
+
+    <form id="product-form">
+      <input type="text" id="name" placeholder="Nome do Produto" required>
+      <select id="category" required>
+        <option value="">Categoria</option>
+        <option value="Bebida">Bebida</option>
+        <option value="Alimento">Alimento</option>
+        <option value="Descartável">Descartável</option>
+        <option value="Outros">Outros</option>
+      </select>
+      <input type="number" id="quantity" placeholder="Quantidade" required min="0">
+      <input type="text" id="unit" placeholder="Unidade (ex: L, kg, un)" required>
+      <input type="number" id="price" placeholder="Preço (R$)" required step="0.01" min="0">
+      <input type="date" id="expiry">
+      <input type="date" id="received">
+      <input type="text" id="supplier" placeholder="Fornecedor">
+      <input type="text" id="storage" placeholder="Local de Armazenamento">
+      <textarea id="notes" placeholder="Observações"></textarea>
+      <label><input type="checkbox" id="inTransit">Pedido em Rota de Entrega</label>
+      <button type="submit">Adicionar</button>
+    </form>
+
+    <input type="text" id="search" placeholder="Buscar produto...">
+
+    <table>
+      <thead>
+        <tr>
+          <th>Produto</th>
+          <th>Categoria</th>
+          <th>Qtd</th>
+          <th>Unid</th>
+          <th>Preço</th>
+          <th>Validade</th>
+          <th>Recebido</th>
+          <th>Fornecedor</th>
+          <th>Local</th>
+          <th>Rota</th>
+          <th>Status</th>
+          <th>Obs</th>
+          <th>Total</th>
+          <th>Ações</th>
+        </tr>
+      </thead>
+      <tbody id="product-table"></tbody>
+    </table>
+
+    <div class="summary">
+      <p>Total de Itens: <span id="total-items">0</span></p>
+      <p>Valor Total: R$ <span id="total-value">0.00</span></p>
+    </div>
+  </div>
+
+  <div class="footer">
+    Pensado e Desenvolvido por <strong>Alan Cruz</strong> - Dev Web e Estoquista - <strong>A&amp;B Master Foods</strong>
+  </div>
+
+  <script>
+    let products = JSON.parse(localStorage.getItem("estoque")) || [];
+
+    const form = document.getElementById("product-form");
+    const table = document.getElementById("product-table");
+    const totalItems = document.getElementById("total-items");
+    const totalValue = document.getElementById("total-value");
+    const searchInput = document.getElementById("search");
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const product = {
+        name: document.getElementById("name").value.trim(),
+        category: document.getElementById("category").value,
+        quantity: parseInt(document.getElementById("quantity").value),
+        unit: document.getElementById("unit").value.trim(),
+        price: parseFloat(document.getElementById("price").value),
+        expiry: document.getElementById("expiry").value,
+        received: document.getElementById("received").value,
+        supplier: document.getElementById("supplier").value.trim(),
+        storage: document.getElementById("storage").value.trim(),
+        notes: document.getElementById("notes").value.trim(),
+        inTransit: document.getElementById("inTransit").checked,
+        delivered: false,
+      };
+      products.push(product);
+      products.sort((a, b) => a.name.localeCompare(b.name));
+      saveAndRender();
+      form.reset();
+    });
+
+    function saveAndRender() {
+      localStorage.setItem("estoque", JSON.stringify(products));
+      renderTable(searchInput.value);
+    }
+
+    function formatDateBR(dateStr) {
+      if (!dateStr) return "-";
+      const date = new Date(dateStr);
+      if (isNaN(date)) return "-";
+      const day = String(date.getDate()).padStart(2, "0");
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const year = date.getFullYear();
+      return `${day}/${month}/${year}`;
+    }
+
+    function renderTable(filter = "") {
+      table.innerHTML = "";
+
+      let filtered = products.filter((p) =>
+        p.name.toLowerCase().includes(filter.toLowerCase())
+      );
+
+      let totalItemsCount = 0;
+      let totalValueSum = 0;
+
+      filtered.forEach((product, index) => {
+        const tr = document.createElement("tr");
+
+        let statusText = "";
+        if (product.inTransit) {
+          statusText = product.delivered ? "Em Estoque" : "Aguardando Entrega";
+        } else {
+          statusText = "Em Estoque";
+          product.delivered = true;
+        }
+
+        const total = product.price * product.quantity;
+
+        tr.innerHTML = `
+          <td>${product.name}</td>
+          <td>${product.category}</td>
+          <td>${product.quantity}</td>
+          <td>${product.unit}</td>
+          <td>R$ ${product.price.toFixed(2)}</td>
+          <td>${formatDateBR(product.expiry)}</td>
+          <td>${formatDateBR(product.received)}</td>
+          <td>${product.supplier || "-"}</td>
+          <td>${product.storage || "-"}</td>
+          <td>${product.inTransit ? "Sim" : "Não"}</td>
+          <td>${statusText}</td>
+          <td>${product.notes || "-"}</td>
+          <td>R$ ${total.toFixed(2)}</td>
+          <td class="actions"></td>
+        `;
+
+        const actionsTd = tr.querySelector(".actions");
+
+        if (product.inTransit && !product.delivered) {
+          const btnConfirm = document.createElement("button");
+          btnConfirm.textContent = "Confirmar Entrega";
+          btnConfirm.classList.add("confirm");
+          btnConfirm.addEventListener("click", () => {
+            product.delivered = true;
+            product.inTransit = false;
+            saveAndRender();
+          });
+          actionsTd.appendChild(btnConfirm);
+        }
+
+        const btnEdit = document.createElement("button");
+        btnEdit.textContent = "Editar";
+        btnEdit.classList.add("edit");
+        btnEdit.addEventListener("click", () => editProduct(index));
+        actionsTd.appendChild(btnEdit);
+
+        const btnDelete = document.createElement("button");
+        btnDelete.textContent = "Excluir";
+        btnDelete.classList.add("delete");
+        btnDelete.addEventListener("click", () => {
+          if (confirm(`Excluir produto "${product.name}"?`)) {
+            products.splice(index, 1);
+            saveAndRender();
+          }
+        });
+        actionsTd.appendChild(btnDelete);
+
+        table.appendChild(tr);
+
+        totalItemsCount += product.quantity;
+        totalValueSum += total;
+      });
+
+      totalItems.textContent = totalItemsCount;
+      totalValue.textContent = totalValueSum.toFixed(2);
+    }
+
+    function editProduct(index) {
+      const p = products[index];
+      document.getElementById("name").value = p.name;
+      document.getElementById("category").value = p.category;
+      document.getElementById("quantity").value = p.quantity;
+      document.getElementById("unit").value = p.unit;
+      document.getElementById("price").value = p.price;
+      document.getElementById("expiry").value = p.expiry;
+      document.getElementById("received").value = p.received;
+      document.getElementById("supplier").value = p.supplier;
+      document.getElementById("storage").value = p.storage;
+      document.getElementById("notes").value = p.notes;
+      document.getElementById("inTransit").checked = p.inTransit;
+
+      products.splice(index, 1);
+      products.sort((a, b) => a.name.localeCompare(b.name));
+      saveAndRender();
+    }
+
+    searchInput.addEventListener("input", () => {
+      renderTable(searchInput.value);
+    });
+
+    saveAndRender();
+
+    document.getElementById("downloadBtn").addEventListener("click", () => {
+      const content = document.documentElement.outerHTML;
+      const blob = new Blob([content], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "controle-estoque.html";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
